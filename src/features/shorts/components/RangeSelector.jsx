@@ -100,8 +100,7 @@ const RangeSelector = ({ durationSec, limits, disabled, onChange }) => {
             icon={<WarningAmberIcon fontSize="inherit" />}
             sx={{ mb: 2, borderRadius: 2, '& .MuiAlert-message': { fontSize: '0.8rem' } }}
           >
-            This video is {fmtTime(durationSec)} long. Videos longer than {maxMinutes} min can&apos;t be processed directly.
-            Pick a section of up to {maxRangeMinutes} min (for example 10:00 to 30:00) and we&apos;ll create 3 shorts from it.
+            This video is {fmtTime(durationSec)} long. Videos longer than {maxMinutes} min can&apos;t be processed in one go. Please pick any {maxRangeMinutes}-minute section (for example 10:00 to 40:00) and we&apos;ll generate the clips from that part.
           </Alert>
         ) : (
           <FormControlLabel

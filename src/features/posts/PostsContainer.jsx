@@ -34,6 +34,7 @@ import StatusBadge from '../../common/StatusBadge';
 import { useTranslation } from '../../i18n/useTranslation';
 import PostsPlatformGrid from './PostsPlatformGrid';
 import { showToast } from '../../store/redux/slices/toastSlice';
+import { getErrorMessage } from '../../utils/errorMessage';
 import PageHeader from '../../common/components/motion/PageHeader';
 
 const PLATFORM_ICONS = {
@@ -135,7 +136,7 @@ const PlatformPostsView = ({
       dispatch(showToast({ message: t('deleteSuccess'), variant: 'success' }));
     } catch (err) {
       console.error('Failed to delete target:', err);
-      setDeleteError(err?.data?.message || 'Something went wrong. Please try again.');
+      setDeleteError(getErrorMessage(err, 'Something went wrong. Please try again.'));
     } finally {
       setDeletingId(null);
     }
@@ -257,9 +258,9 @@ const PlatformPostsView = ({
           }
 
           // Wrap status badge in tooltip if there's an error message
-          const statusNode = (targetStatus === 'failed' && errorMsg)
+          const statusNode = targetStatus === 'failed'
             ? (
-              <Tooltip title={errorMsg} arrow placement="top">
+              <Tooltip title={errorMsg || 'Something went wrong. Please try again.'} arrow placement="top">
                 <Box component="span" sx={{ display: 'inline-flex', cursor: 'help' }}>
                   {badge}
                 </Box>

@@ -11,6 +11,7 @@ import { downloadAnalyticsCsv } from './utils/exportCsv';
 import { downloadAnalyticsPdf } from './utils/exportPdf';
 import { downloadAnalyticsWord } from './utils/exportWord';
 import { showToast } from '../../store/redux/slices/toastSlice';
+import { getErrorMessage } from '../../utils/errorMessage';
 import { useTranslation } from '../../i18n/useTranslation';
 import AnimatedSection from '../../common/components/motion/AnimatedSection';
 
@@ -123,7 +124,7 @@ const AnalyticsContainer = () => {
         dispatch(showToast({ message: t('analytics_exportSuccess'), variant: 'success' }));
       }
     } catch (err) {
-      dispatch(showToast({ message: err?.message || 'Failed to export report', variant: 'error' }));
+      dispatch(showToast({ message: getErrorMessage(err, 'Failed to export report. Please try again.'), variant: 'error' }));
     } finally {
       setIsExporting(false);
     }

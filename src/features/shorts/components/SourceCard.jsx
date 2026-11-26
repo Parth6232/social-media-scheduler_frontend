@@ -56,6 +56,10 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
   // Tab mode: 'youtube' (default) vs 'upload'
   const [mode, setMode] = useState('youtube');
 
+  // Config query for shorts features
+  const { data: config } = shortsApiAction.useGetShortsConfigQuery();
+  const youtubeEnabled = config?.youtubeEnabled !== false;
+
   // YouTube tab state
   const [url, setUrl] = useState('');
   const [isFetching, setIsFetching] = useState(false);
@@ -72,6 +76,25 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
 
   // RTK Query source-info mutation
   const [getSourceInfo] = shortsApiAction.useGetSourceInfoMutation();
+
+  // Switch to upload mode once config loads if youtube is disabled
+  useEffect(() => {
+    if (!youtubeEnabled && mode === 'youtube') {
+      setMode('upload');
+      if (videoFile) {
+        onSourceReady({
+          mode: 'upload',
+          file: videoFile,
+          title: videoTitle || videoFile.name.replace(/\.[^/.]+$/, ''),
+          previewUrl: videoPreviewUrl,
+          size: videoFile.size,
+          durationSec: durationRef.current,
+        });
+      } else {
+        onSourceReady(null);
+      }
+    }
+  }, [youtubeEnabled, mode, videoFile, videoTitle, videoPreviewUrl, onSourceReady]);
 
   // Reset when resetKey changes
   useEffect(() => {
@@ -100,6 +123,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
 
   // Mode change handler
   const handleModeChange = (newMode) => {
+    if (newMode === 'youtube' && !youtubeEnabled) return;
     if (newMode === mode || disabled) return;
     setMode(newMode);
     if (newMode === 'youtube') {
@@ -302,7 +326,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
           {/* Tab 1: YouTube Link */}
           <ButtonBase
             onClick={() => handleModeChange('youtube')}
-            disabled={disabled}
+            disabled={disabled || !youtubeEnabled}
             sx={{
               flex: 1,
               py: 1,
@@ -314,7 +338,8 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
               gap: 0.75,
               fontWeight: 600,
               fontSize: '0.84rem',
-              cursor: disabled ? 'not-allowed' : 'pointer',
+              cursor: (disabled || !youtubeEnabled) ? 'not-allowed' : 'pointer',
+              opacity: !youtubeEnabled ? 0.6 : 1,
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
               ...(mode === 'youtube'
                 ? {
@@ -326,14 +351,28 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                 : {
                     color: 'text.secondary',
                     '&:hover': {
-                      color: 'text.primary',
-                      bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
+                      color: !youtubeEnabled ? 'text.secondary' : 'text.primary',
+                      bgcolor: !youtubeEnabled ? 'transparent' : ((theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'),
                     },
                   }),
             }}
           >
             <span>🔗</span>
             <span>{t('shorts_tabYoutube') || 'YouTube Link'}</span>
+            {!youtubeEnabled && (
+              <Chip
+                label="Coming soon"
+                size="small"
+                sx={{
+                  height: 18,
+                  fontSize: '0.65rem',
+                  fontWeight: 600,
+                  ml: 0.5,
+                  bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)',
+                  color: 'text.secondary',
+                }}
+              />
+            )}
           </ButtonBase>
 
           {/* Tab 2: Upload Video File */}

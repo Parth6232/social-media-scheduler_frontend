@@ -21,6 +21,7 @@ import { showToast } from '../../store/redux/slices/toastSlice';
 import { localStore } from '../../store/localStore';
 import { authApiAction } from './authApiSlice';
 import { getDeviceId } from '../../utils/deviceId';
+import { getErrorMessage } from '../../utils/errorMessage';
 import Button from '../../common/Button';
 import { useTranslation } from '../../i18n/useTranslation';
 import GlassCard from '../../common/components/motion/GlassCard';
@@ -40,8 +41,8 @@ const loginSchema = z.object({
 const otpSchema = z.object({
   otp: z
     .string()
-    .length(6, 'OTP exactly 6 digits hona chahiye')
-    .regex(/^\d{6}$/, 'Sirf numbers allowed hain'),
+    .length(6, 'OTP must be exactly 6 digits')
+    .regex(/^\d{6}$/, 'Only numbers are allowed'),
 });
 
 // ── Component ────────────────────────────────────────────────────────────────
@@ -116,7 +117,7 @@ const LoginContainer = () => {
       dispatch(showToast({ message: '✅ Device verified! Welcome back!', variant: 'success' }));
     } catch (err) {
       // Show inline error in addition to the interceptor toast
-      const msg = err?.data?.message || 'OTP verification failed. Please try again.';
+      const msg = getErrorMessage(err, 'OTP verification failed. Please try again.');
       setInlineOtpError(msg);
     }
   };

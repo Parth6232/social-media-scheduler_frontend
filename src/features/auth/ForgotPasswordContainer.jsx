@@ -18,6 +18,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import { motion } from 'framer-motion';
 
 import { authApiAction } from './authApiSlice';
+import { getErrorMessage } from '../../utils/errorMessage';
 import { useTranslation } from '../../i18n/useTranslation';
 import GlassCard from '../../common/components/motion/GlassCard';
 import { StaggerContainer, StaggerItem } from '../../common/components/motion/Stagger';
@@ -26,15 +27,15 @@ import usePrefersReducedMotion from '../../features/landing/hooks/usePrefersRedu
 
 // Zod schemas
 const emailSchema = z.object({
-  email: z.string().min(1, 'Email zaroori hai').email('Valid email address daaliye'),
+  email: z.string().min(1, 'Email is required').email('Please enter a valid email address'),
 });
 
 const resetSchema = z.object({
-  otp: z.string().min(6, '6 digit OTP daaliye').max(6, '6 digit OTP daaliye').regex(/^\d+$/, 'Sirf numbers allowed hain'),
-  newPassword: z.string().min(6, 'Password kam se kam 6 characters ka hona chahiye'),
-  confirmPassword: z.string().min(1, 'Confirm password zaroori hai'),
+  otp: z.string().min(6, 'Please enter a 6-digit OTP').max(6, 'Please enter a 6-digit OTP').regex(/^\d+$/, 'Only numbers are allowed'),
+  newPassword: z.string().min(6, 'Password must be at least 6 characters'),
+  confirmPassword: z.string().min(1, 'Confirm password is required'),
 }).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Passwords match nahi kar rahe",
+  message: "Passwords do not match",
   path: ["confirmPassword"],
 });
 
@@ -91,7 +92,7 @@ const ForgotPasswordContainer = () => {
     try {
       const res = await forgotPassword({ email: data.email }).unwrap();
       setEmailValue(data.email);
-      setInlineSuccess(res.message || 'Is email pe OTP bhej diya gaya hai. Check your inbox (and spam folder).');
+      setInlineSuccess('An OTP has been sent to your email. Please check your inbox (and spam folder).');
       setResendTimer(30); // 30 seconds cooldown
 
       // Move to step 2 after a short delay
@@ -100,7 +101,7 @@ const ForgotPasswordContainer = () => {
         setInlineSuccess(''); // Clear success message from step 1 when moving to step 2
       }, 1500);
     } catch (err) {
-      const errMsg = err?.data?.message || 'Kuch galat ho gaya, phir se try karein';
+      const errMsg = getErrorMessage(err, 'Something went wrong. Please try again.');
       setInlineError(errMsg);
       if (err?.status === 404) {
         setIsAccountNotFound(true);
@@ -115,10 +116,10 @@ const ForgotPasswordContainer = () => {
 
     try {
       const res = await forgotPassword({ email: emailValue }).unwrap();
-      setInlineSuccess('OTP phir se bhej diya gaya hai!');
+      setInlineSuccess('OTP has been resent successfully.');
       setResendTimer(30);
     } catch (err) {
-      setInlineError(err?.data?.message || 'OTP bhejne mein error aaya');
+      setInlineError(getErrorMessage(err, 'Failed to resend OTP. Please try again.'));
     }
   };
 
@@ -133,13 +134,13 @@ const ForgotPasswordContainer = () => {
         newPassword: data.newPassword
       }).unwrap();
 
-      setInlineSuccess(res.message || 'Password successfully reset ho gaya!');
+      setInlineSuccess('Password reset successfully! Please sign in.');
 
       setTimeout(() => {
         navigate('/login');
       }, 2000);
     } catch (err) {
-      setInlineError(err?.data?.message || 'Password reset failed, try again');
+      setInlineError(getErrorMessage(err, 'Password reset failed. Please try again.'));
     }
   };
 

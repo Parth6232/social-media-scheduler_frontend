@@ -52,6 +52,8 @@ const ShortsContainer = () => {
   const handleRangeChange = useCallback((r) => setRange(r), []);
 
   // NAYA: RTK Query hooks
+  const { data: config } = shortsApiAction.useGetShortsConfigQuery();
+  const youtubeEnabled = config?.youtubeEnabled !== false;
   const [createJob] = shortsApiAction.useCreateJobMutation();
   const [createUploadJob] = shortsApiAction.useCreateUploadJobMutation();
   const [regenerate, { isLoading: isRegenerating }] = shortsApiAction.useRegenerateMutation();
@@ -304,7 +306,9 @@ const ShortsContainer = () => {
             >
               <MovieFilterIcon sx={{ fontSize: 56, color: 'text.disabled' }} />
               <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center' }}>
-                Paste a YouTube URL or upload a video file and click Generate to create AI-powered Shorts.
+                {youtubeEnabled
+                  ? 'Paste a YouTube URL or upload a video file and click Generate to create AI-powered Shorts.'
+                  : 'Upload a video file and click Generate to create AI-powered Shorts.'}
               </Typography>
             </Box>
           )}

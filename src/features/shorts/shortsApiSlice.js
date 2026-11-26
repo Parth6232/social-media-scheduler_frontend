@@ -78,6 +78,12 @@ const shortsApi = createApi({
         body: { includeCredit },
       }),
     }),
+
+    // GET /shorts/config
+    getShortsConfig: builder.query({
+      query: () => ({ url: '/shorts/config' }),
+      extraOptions: { silent: true },
+    }),
   }),
 });
 
@@ -93,6 +99,7 @@ export const shortsApiAction = {
   useRegenerateMutation: shortsApi.useRegenerateMutation,
   useDeleteJobMutation: shortsApi.useDeleteJobMutation,
   useClipToPostMutation: shortsApi.useClipToPostMutation,
+  useGetShortsConfigQuery: shortsApi.useGetShortsConfigQuery,
   // RTK Query endpoints for cache management
   endpoints: shortsApi.endpoints,
 };

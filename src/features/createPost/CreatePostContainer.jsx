@@ -257,8 +257,8 @@ const CreatePostContainer = () => {
           setFile(f);
           setFileKind(res.resourceType === 'video' ? 'video' : isVid ? 'video' : 'image');
           setPreview(res.url); // use Cloudinary URL or local preview
-        } catch (err) {
-          dispatch(showToast({ message: 'Media upload failed.', variant: 'error' }));
+        } catch {
+          // Error toast is already shown by the API interceptor
         }
       } else {
         setFile(f);
@@ -364,7 +364,7 @@ const CreatePostContainer = () => {
 
       dispatch(showToast({ message: 'AI Generation complete! 🎉', variant: 'success' }));
     } catch {
-      dispatch(showToast({ message: 'AI generation failed. Please try again.', variant: 'error' }));
+      // Error toast is already shown by the API interceptor
     }
   };
 
@@ -465,10 +465,10 @@ const CreatePostContainer = () => {
         if (failed.length === 0) {
           dispatch(showToast({ message: `Post created successfully in ${succeeded.join(', ')}! 🚀`, variant: 'success' }));
         } else if (succeeded.length === 0) {
-          const failedText = failed.map((t) => `${platformLabel(t.platform)}${t.error ? ` (${t.error})` : ''}`).join(', ');
+          const failedText = failed.map((t) => `${platformLabel(t.platform)} (${t.error || 'Something went wrong. Please try again.'})`).join(', ');
           dispatch(showToast({ message: `Post failed: ${failedText}`, variant: 'error' }));
         } else {
-          const failedText = failed.map((t) => `${platformLabel(t.platform)}${t.error ? ` (${t.error})` : ''}`).join(', ');
+          const failedText = failed.map((t) => `${platformLabel(t.platform)} (${t.error || 'Something went wrong. Please try again.'})`).join(', ');
           dispatch(
             showToast({
               message: `Post created successfully in ${succeeded.join(', ')} but failed in ${failedText}`,
@@ -496,8 +496,8 @@ const CreatePostContainer = () => {
       setFileKind(rawMediaData?.resourceType === 'video' ? 'video' : 'image');
       setPreview(res.url);
       setEditorOpen(false);
-    } catch (err) {
-      dispatch(showToast({ message: 'Failed to apply edits.', variant: 'error' }));
+    } catch {
+      // Error toast is already shown by the API interceptor
     }
   };
 

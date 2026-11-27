@@ -1,11 +1,11 @@
 // NAYA: ClipCard — 9:16 video player + clip metadata + Download/CreatePost buttons
 import { useRef, useState } from 'react';
 import {
-  Box, Typography, Chip, Tooltip, Skeleton, FormControlLabel, Switch
+  Box, Typography, Tooltip, Skeleton, FormControlLabel, Switch, IconButton,
 } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import DownloadIcon from '@mui/icons-material/Download';
-import AddCircleIcon from '@mui/icons-material/AddCircle';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { useDispatch } from 'react-redux';
 import { useTranslation } from '../../../i18n/useTranslation';
 import Button from '../../../common/Button';
@@ -35,7 +35,26 @@ const LAYOUT_KEYS = {
   facecam_split: 'shorts_layoutSplit',
 };
 
-const ClipCard = ({ clip, jobId, isSkeleton, onPlayStart, onCreatePost }) => {
+// Shared card shell styles
+const cardShellSx = {
+  display: 'flex',
+  flexDirection: 'column',
+  border: '1px solid',
+  borderColor: 'divider',
+  borderRadius: 4,
+  overflow: 'hidden',
+  maxWidth: { xs: 380, sm: 'none' },
+  mx: { xs: 'auto', sm: 0 },
+  bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.01)',
+  transition: 'transform 0.2s, box-shadow 0.2s, border-color 0.2s',
+  '&:hover': {
+    transform: 'translateY(-3px)',
+    boxShadow: '0 12px 32px rgba(37,99,235,0.18)',
+    borderColor: '#2563EB',
+  },
+};
+
+const ClipCard = ({ clip, jobId, isSkeleton, onPlayStart, onCreatePost, showCredit }) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const videoRef = useRef(null);
@@ -51,7 +70,7 @@ const ClipCard = ({ clip, jobId, isSkeleton, onPlayStart, onCreatePost }) => {
 
   // NAYA: auth-aware download — fetch with Bearer token, blob save karo
   const handleDownload = async () => {
-    if (!clip?.index == null || !jobId) return;
+    if (clip?.index == null || !jobId) return;
     setIsDownloading(true);
     try {
       const token = localStore.getToken();
@@ -62,7 +81,7 @@ const ClipCard = ({ clip, jobId, isSkeleton, onPlayStart, onCreatePost }) => {
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = blobUrl;
-      a.download = `postpilot_short_${clip.index + 1}.mp4`;
+      a.download = `postpilot_short_${clip.index}.mp4`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -89,16 +108,18 @@ const ClipCard = ({ clip, jobId, isSkeleton, onPlayStart, onCreatePost }) => {
     }
   };
 
-  // NAYA: skeleton card — 9:16 placeholder
+  // NAYA: skeleton card — 9:16 placeholder with new card shell
   if (isSkeleton) {
     return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Box sx={cardShellSx}>
         <Skeleton
-          variant="rounded"
-          sx={{ width: '100%', paddingTop: '177.78%', borderRadius: 3 }}
+          variant="rectangular"
+          sx={{ width: '100%', paddingTop: '177.78%' }}
         />
-        <Skeleton variant="text" width="80%" height={18} />
-        <Skeleton variant="text" width="60%" height={14} />
+        <Box sx={{ p: 1.75 }}>
+          <Skeleton variant="text" width="80%" height={18} sx={{ mb: 0.5 }} />
+          <Skeleton variant="text" width="60%" height={14} />
+        </Box>
       </Box>
     );
   }
@@ -108,16 +129,7 @@ const ClipCard = ({ clip, jobId, isSkeleton, onPlayStart, onCreatePost }) => {
   const layoutKey = LAYOUT_KEYS[clip.layout] || clip.layout;
 
   return (
-    <Box
-      sx={{
-        display: 'flex', flexDirection: 'column',
-        border: '1px solid', borderColor: 'divider',
-        borderRadius: 3, overflow: 'hidden',
-        bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.01)',
-        transition: 'border-color 0.2s',
-        '&:hover': { borderColor: '#2563EB' },
-      }}
-    >
+    <Box sx={cardShellSx}>
       {/* 9:16 Video Player */}
       <Box sx={{ position: 'relative', width: '100%', paddingTop: '177.78%', bgcolor: '#000', flexShrink: 0 }}>
         <Box
@@ -129,79 +141,104 @@ const ClipCard = ({ clip, jobId, isSkeleton, onPlayStart, onCreatePost }) => {
           playsInline
           preload="metadata"
           onPlay={handlePlay}
-          aria-label={clip.title || `Clip ${clip.index + 1}`}
+          aria-label={clip.title || `Clip ${clip.index}`}
           sx={{
             position: 'absolute', inset: 0,
             width: '100%', height: '100%',
             objectFit: 'contain',
           }}
         />
+
+        {/* Top-left badge: "Short N" */}
+        <Box
+          sx={{
+            position: 'absolute', top: 8, left: 8,
+            pointerEvents: 'none',
+            bgcolor: 'rgba(0,0,0,0.55)',
+            backdropFilter: 'blur(6px)',
+            borderRadius: 999,
+            px: 1, py: 0.25,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{ color: '#fff', fontWeight: 700, fontSize: '0.7rem', lineHeight: 1 }}
+          >
+            Short {clip.index}
+          </Typography>
+        </Box>
+
+        {/* Top-right badge: duration */}
+        <Box
+          sx={{
+            position: 'absolute', top: 8, right: 8,
+            pointerEvents: 'none',
+            bgcolor: 'rgba(0,0,0,0.55)',
+            backdropFilter: 'blur(6px)',
+            borderRadius: 999,
+            px: 1, py: 0.25,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{ color: '#fff', fontWeight: 700, fontSize: '0.7rem', lineHeight: 1 }}
+          >
+            {Math.round(clip.duration)}s
+          </Typography>
+        </Box>
       </Box>
 
       {/* Info */}
-      <Box sx={{ p: 2, flex: 1 }}>
+      <Box sx={{ p: 1.75, flex: 1, display: 'flex', flexDirection: 'column' }}>
+        {/* Title row */}
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5, mb: 1 }}>
           <Typography
             variant="subtitle2"
             fontWeight={700}
-            sx={{ flex: 1, lineHeight: 1.3, fontSize: '0.85rem' }}
+            sx={{
+              flex: 1,
+              fontSize: '0.9rem',
+              lineHeight: 1.35,
+              display: '-webkit-box',
+              WebkitBoxOrient: 'vertical',
+              WebkitLineClamp: 2,
+              overflow: 'hidden',
+              minHeight: '2.7em',
+            }}
           >
-            {clip.title || `Short ${clip.index + 1}`}
+            {clip.title || `Short ${clip.index}`}
           </Typography>
           {clip.reason && (
             <Tooltip title={clip.reason} placement="top" arrow>
-              <InfoOutlinedIcon sx={{ fontSize: 16, color: 'text.disabled', flexShrink: 0, mt: 0.1 }} />
+              <IconButton size="small" sx={{ flexShrink: 0, mt: -0.25, p: 0.25 }}>
+                <InfoOutlinedIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
+              </IconButton>
             </Tooltip>
           )}
         </Box>
 
-        {/* Chips row */}
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>
-          {/* Time range */}
-          <Chip
-            size="small"
-            label={`${fmtTime(clip.start)} – ${fmtTime(clip.end)}`}
-            sx={{ fontSize: '0.7rem', height: 22, fontFamily: 'monospace' }}
-          />
-          {/* Duration */}
-          {clip.duration != null && (
-            <Chip
-              size="small"
-              label={`${clip.duration}s`}
-              sx={{ fontSize: '0.7rem', height: 22 }}
-            />
-          )}
-          {/* Layout */}
+        {/* Meta row: time range · layout · size */}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1.5, alignItems: 'center' }}>
+          <AccessTimeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace' }}>
+            {fmtTime(clip.start)} – {fmtTime(clip.end)}
+          </Typography>
           {clip.layout && (
-            <Chip
-              size="small"
-              label={t(layoutKey)}
-              sx={{ fontSize: '0.7rem', height: 22, bgcolor: 'rgba(37,99,235,0.08)', color: '#2563EB', border: '1px solid rgba(37,99,235,0.2)' }}
-            />
+            <>
+              <Typography variant="caption" sx={{ color: 'text.disabled' }}>·</Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t(layoutKey)}</Typography>
+            </>
           )}
-          {/* File size */}
           {fmtMB(clip.sizeBytes) && (
-            <Chip
-              size="small"
-              label={fmtMB(clip.sizeBytes)}
-              sx={{ fontSize: '0.7rem', height: 22, color: 'text.secondary' }}
-            />
+            <>
+              <Typography variant="caption" sx={{ color: 'text.disabled' }}>·</Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>{fmtMB(clip.sizeBytes)}</Typography>
+            </>
           )}
         </Box>
 
-        {/* Creator credit toggle */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            mb: 1.5,
-            p: 1,
-            borderRadius: 2,
-            bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
-            border: '1px solid',
-            borderColor: 'divider',
-          }}
-        >
+        {/* Creator credit toggle — only for YouTube-sourced videos */}
+        {showCredit && (
           <FormControlLabel
             control={
               <Switch
@@ -210,60 +247,72 @@ const ClipCard = ({ clip, jobId, isSkeleton, onPlayStart, onCreatePost }) => {
                 onChange={(e) => setIncludeCredit(e.target.checked)}
                 sx={{
                   mr: 0.5,
-                  '& .MuiSwitch-switchBase.Mui-checked': {
-                    color: '#2563EB',
-                  },
-                  '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                    backgroundColor: '#2563EB',
-                  },
+                  '& .MuiSwitch-switchBase.Mui-checked': { color: '#2563EB' },
+                  '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: '#2563EB' },
                 }}
               />
             }
             label={
-              <Typography
-                variant="caption"
-                sx={{
-                  fontSize: '0.74rem',
-                  color: 'text.secondary',
-                  fontWeight: 500,
-                  userSelect: 'none',
-                  lineHeight: 1.25,
-                }}
-              >
-                {t('shorts_includeCredit') || 'Include original creator credit in caption'}
+              <Typography variant="caption" noWrap sx={{ color: 'text.secondary', fontSize: '0.74rem' }}>
+                Credit original creator
               </Typography>
             }
-            sx={{ m: 0, width: '100%', alignItems: 'center' }}
+            sx={{ m: 0, mb: 1.5, width: '100%', alignItems: 'center' }}
           />
-        </Box>
+        )}
 
-        {/* Action buttons */}
+        {/* Action buttons — spacer pushes to bottom */}
+        <Box sx={{ flex: 1 }} />
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={handleDownload}
-            loading={isDownloading}
-            disabled={isDownloading || isCreatingPost}
-            startIcon={<DownloadIcon />}
-            sx={{
-              flex: 1, borderRadius: 2, textTransform: 'none', fontSize: '0.78rem',
-              borderColor: 'divider', '&:hover': { borderColor: '#2563EB', color: '#2563EB' },
-            }}
-          >
-            {t('shorts_download')}
-          </Button>
           <Button
             variant="contained"
             size="small"
             onClick={handleCreatePost}
             loading={isCreatingPost}
             disabled={isDownloading || isCreatingPost}
-            startIcon={<AddCircleIcon />}
-            sx={{ flex: 1, borderRadius: 2, textTransform: 'none', fontSize: '0.78rem' }}
+            sx={{
+              flex: 1,
+              borderRadius: 2.5,
+              textTransform: 'none',
+              py: 1,
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              fontSize: '0.82rem',
+            }}
           >
             {t('shorts_createPost')}
           </Button>
+          <Tooltip title="Download">
+            <span>
+              <IconButton
+                onClick={handleDownload}
+                disabled={isDownloading || isCreatingPost}
+                sx={{
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 2.5,
+                  height: 44,
+                  width: 44,
+                  '&:hover': { borderColor: '#2563EB', color: '#2563EB' },
+                }}
+              >
+                {isDownloading ? (
+                  <Box
+                    component="span"
+                    sx={{
+                      width: 16, height: 16, border: '2px solid currentColor',
+                      borderTopColor: 'transparent', borderRadius: '50%',
+                      display: 'inline-block',
+                      animation: 'spin 0.8s linear infinite',
+                      '@keyframes spin': { to: { transform: 'rotate(360deg)' } },
+                    }}
+                  />
+                ) : (
+                  <DownloadIcon sx={{ fontSize: 20 }} />
+                )}
+              </IconButton>
+            </span>
+          </Tooltip>
         </Box>
       </Box>
     </Box>

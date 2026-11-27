@@ -1,6 +1,6 @@
 // NAYA: ClipsGrid — 3 clips ka grid, header actions, skeleton placeholders
 import { useRef, useCallback } from 'react';
-import { Box, Typography, Grid } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ReplayIcon from '@mui/icons-material/Replay';
 import { useTranslation } from '../../../i18n/useTranslation';
@@ -22,14 +22,13 @@ const ClipsGrid = ({ job, onRegenerate, onStartOver, onCreatePost, isRegeneratin
     });
   }, []);
 
-  const setVideoRef = (el, idx) => {
-    videoRefs.current[idx] = el;
-  };
-
   const clips = job?.clips || [];
   const totalExpected = TOTAL_CLIPS;
   const isDone = job?.status === 'done';
   const isRendering = job?.status === 'rendering';
+
+  // showCredit only for YouTube-sourced videos (videoId exists and doesn't start with 'up_')
+  const showCredit = Boolean(job?.videoId && !String(job.videoId).startsWith('up_'));
 
   // NAYA: render karo: existing clips + skeleton placeholders baki ke liye
   const cards = Array.from({ length: totalExpected }, (_, i) => {
@@ -42,10 +41,28 @@ const ClipsGrid = ({ job, onRegenerate, onStartOver, onCreatePost, isRegeneratin
   return (
     <Box>
       {/* Grid header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="subtitle1" fontWeight={700}>
-          {clips.length > 0 ? `${clips.length} Short${clips.length !== 1 ? 's' : ''} Ready` : 'Generating...'}
-        </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="subtitle1" fontWeight={700}>
+            {clips.length > 0 ? `${clips.length} Short${clips.length !== 1 ? 's' : ''} Ready` : 'Generating...'}
+          </Typography>
+          {job?.videoTitle && (
+            <Typography
+              variant="caption"
+              noWrap
+              sx={{
+                display: 'block',
+                color: 'text.secondary',
+                maxWidth: 260,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              From: {job.videoTitle}
+            </Typography>
+          )}
+        </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant="outlined"
@@ -76,32 +93,35 @@ const ClipsGrid = ({ job, onRegenerate, onStartOver, onCreatePost, isRegeneratin
         </Box>
       </Box>
 
-      {/* 3-column on desktop, 1-column on mobile */}
-      <Grid container spacing={2}>
-        {cards.map(({ clip, isSkeleton, idx }) => (
-          <Grid
-            key={idx}
-            size={{ xs: 12, sm: 6, md: 4 }}
-          >
-            {isSkeleton ? (
-              <ClipCard isSkeleton />
-            ) : clip ? (
-              <ClipCard
-                clip={clip}
-                jobId={job?.id}
-                isSkeleton={false}
-                onPlayStart={(ref) => {
-                  // NAYA: sab videos pause karo — play wala chhodke
-                  videoRefs.current.forEach((el, i) => {
-                    if (el && i !== idx && !el.paused) el.pause();
-                  });
-                }}
-                onCreatePost={onCreatePost}
-              />
-            ) : null}
-          </Grid>
-        ))}
-      </Grid>
+      {/* CSS-grid: auto-fill with 260px minimum columns */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+          gap: 2.5,
+        }}
+      >
+        {cards.map(({ clip, isSkeleton, idx }) =>
+          isSkeleton ? (
+            <ClipCard key={idx} isSkeleton showCredit={showCredit} />
+          ) : clip ? (
+            <ClipCard
+              key={idx}
+              clip={clip}
+              jobId={job?.id}
+              isSkeleton={false}
+              showCredit={showCredit}
+              onPlayStart={(ref) => {
+                // NAYA: sab videos pause karo — play wala chhodke
+                videoRefs.current.forEach((el, i) => {
+                  if (el && i !== idx && !el.paused) el.pause();
+                });
+              }}
+              onCreatePost={onCreatePost}
+            />
+          ) : null
+        )}
+      </Box>
     </Box>
   );
 };

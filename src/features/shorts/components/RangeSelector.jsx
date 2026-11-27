@@ -86,10 +86,10 @@ const RangeSelector = ({ durationSec, limits, disabled, onChange }) => {
   return (
     <GlassCard sx={{ mb: 3, borderRadius: 3 }}>
       <Box sx={{ p: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
           <ContentCutIcon sx={{ color: '#2563EB', fontSize: 20 }} />
-          <Typography variant="subtitle2" fontWeight={600}>Video section (timestamp range)</Typography>
-          <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: 'monospace', ml: 'auto' }}>
+          <Typography variant="subtitle2" fontWeight={600}>Video section</Typography>
+          <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: 'monospace', ml: 'auto', whiteSpace: 'nowrap' }}>
             Total {fmtTime(durationSec)}
           </Typography>
         </Box>

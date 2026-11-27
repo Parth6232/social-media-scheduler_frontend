@@ -1,7 +1,7 @@
 // NAYA: SourceCard — YouTube URL input & Direct Video Upload with 2-Tab Switcher
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  Box, TextField, Typography, Chip, Alert, InputAdornment, Skeleton, ButtonBase
+  Box, TextField, Typography, Chip, Alert, InputAdornment, Skeleton, ButtonBase, Tooltip
 } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -57,8 +57,8 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
   const [mode, setMode] = useState('youtube');
 
   // Config query for shorts features
-  const { data: config } = shortsApiAction.useGetShortsConfigQuery();
-  const youtubeEnabled = config?.youtubeEnabled !== false;
+  const { data: config, isLoading: configLoading } = shortsApiAction.useGetShortsConfigQuery();
+  const youtubeEnabled = !configLoading && config?.youtubeEnabled === true;
 
   // YouTube tab state
   const [url, setUrl] = useState('');
@@ -79,7 +79,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
 
   // Switch to upload mode once config loads if youtube is disabled
   useEffect(() => {
-    if (!youtubeEnabled && mode === 'youtube') {
+    if (!configLoading && !youtubeEnabled && mode === 'youtube') {
       setMode('upload');
       if (videoFile) {
         onSourceReady({
@@ -94,7 +94,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
         onSourceReady(null);
       }
     }
-  }, [youtubeEnabled, mode, videoFile, videoTitle, videoPreviewUrl, onSourceReady]);
+  }, [configLoading, youtubeEnabled, mode, videoFile, videoTitle, videoPreviewUrl, onSourceReady]);
 
   // Reset when resetKey changes
   useEffect(() => {
@@ -123,8 +123,8 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
 
   // Mode change handler
   const handleModeChange = (newMode) => {
-    if (newMode === 'youtube' && !youtubeEnabled) return;
-    if (newMode === mode || disabled) return;
+    if (newMode === 'youtube' && (!youtubeEnabled || configLoading)) return;
+    if (newMode === mode || disabled || configLoading) return;
     setMode(newMode);
     if (newMode === 'youtube') {
       if (url.trim() && videoInfo) {
@@ -326,7 +326,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
           {/* Tab 1: YouTube Link */}
           <ButtonBase
             onClick={() => handleModeChange('youtube')}
-            disabled={disabled || !youtubeEnabled}
+            disabled={disabled || configLoading || !youtubeEnabled}
             sx={{
               flex: 1,
               py: 1,
@@ -338,8 +338,8 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
               gap: 0.75,
               fontWeight: 600,
               fontSize: '0.84rem',
-              cursor: (disabled || !youtubeEnabled) ? 'not-allowed' : 'pointer',
-              opacity: !youtubeEnabled ? 0.6 : 1,
+              cursor: (disabled || configLoading || !youtubeEnabled) ? 'not-allowed' : 'pointer',
+              opacity: (!youtubeEnabled || configLoading) ? 0.6 : 1,
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
               ...(mode === 'youtube'
                 ? {
@@ -351,15 +351,15 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                 : {
                     color: 'text.secondary',
                     '&:hover': {
-                      color: !youtubeEnabled ? 'text.secondary' : 'text.primary',
-                      bgcolor: !youtubeEnabled ? 'transparent' : ((theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'),
+                      color: (!youtubeEnabled || configLoading) ? 'text.secondary' : 'text.primary',
+                      bgcolor: (!youtubeEnabled || configLoading) ? 'transparent' : ((theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'),
                     },
                   }),
             }}
           >
             <span>🔗</span>
             <span>{t('shorts_tabYoutube') || 'YouTube Link'}</span>
-            {!youtubeEnabled && (
+            {!configLoading && !youtubeEnabled && (
               <Chip
                 label="Coming soon"
                 size="small"
@@ -378,7 +378,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
           {/* Tab 2: Upload Video File */}
           <ButtonBase
             onClick={() => handleModeChange('upload')}
-            disabled={disabled}
+            disabled={disabled || configLoading}
             sx={{
               flex: 1,
               py: 1,
@@ -390,7 +390,8 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
               gap: 0.75,
               fontWeight: 600,
               fontSize: '0.84rem',
-              cursor: disabled ? 'not-allowed' : 'pointer',
+              cursor: (disabled || configLoading) ? 'not-allowed' : 'pointer',
+              opacity: configLoading ? 0.6 : 1,
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
               ...(mode === 'upload'
                 ? {
@@ -402,8 +403,8 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                 : {
                     color: 'text.secondary',
                     '&:hover': {
-                      color: 'text.primary',
-                      bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
+                      color: configLoading ? 'text.secondary' : 'text.primary',
+                      bgcolor: configLoading ? 'transparent' : ((theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'),
                     },
                   }),
             }}
@@ -413,7 +414,11 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
           </ButtonBase>
         </Box>
 
-        {/* ── TAB 1 VIEW: YouTube Link ── */}
+        {configLoading ? (
+          <Skeleton variant="rounded" height={120} sx={{ borderRadius: 2 }} />
+        ) : (
+          <>
+            {/* ── TAB 1 VIEW: YouTube Link ── */}
         {mode === 'youtube' && (
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
@@ -616,48 +621,43 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                   </Box>
                 )}
 
-                {/* File name & size row with Change / Remove actions */}
+                {/* File name & size row with Change / Remove actions — two rows */}
                 <Box
                   sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
                     p: 1.5,
                     borderRadius: 2,
                     border: '1px solid',
                     borderColor: 'divider',
                     bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
                     mb: 2,
-                    gap: 1.5,
-                    flexWrap: 'wrap',
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
+                  {/* Row 1: icon + file name + size */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <VideoFileIcon sx={{ color: '#2563EB', fontSize: 26, flexShrink: 0 }} />
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Tooltip title={videoFile.name} placement="top">
                       <Typography
                         variant="subtitle2"
                         fontWeight={600}
                         noWrap
-                        sx={{ fontSize: '0.84rem' }}
-                        title={videoFile.name}
+                        sx={{ flex: 1, minWidth: 0, fontSize: '0.84rem', overflow: 'hidden', textOverflow: 'ellipsis' }}
                       >
                         {videoFile.name}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-                        {formatFileSize(videoFile.size)}
-                      </Typography>
-                    </Box>
+                    </Tooltip>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      {formatFileSize(videoFile.size)}
+                    </Typography>
                   </Box>
 
-                  {/* Remove / Change Video buttons */}
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+                  {/* Row 2: Change / Remove buttons */}
+                  <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
                     <Button
                       variant="outlined"
                       size="small"
                       onClick={openVideoPicker}
                       disabled={disabled}
-                      sx={{ borderRadius: 1.5, textTransform: 'none', fontSize: '0.75rem', py: 0.5 }}
+                      sx={{ flex: 1, borderRadius: 1.5, textTransform: 'none', fontSize: '0.75rem', py: 0.5 }}
                     >
                       {t('shorts_changeVideo') || 'Change Video'}
                     </Button>
@@ -668,7 +668,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                       onClick={handleRemoveVideo}
                       disabled={disabled}
                       startIcon={<DeleteOutlinedIcon sx={{ fontSize: 16 }} />}
-                      sx={{ borderRadius: 1.5, textTransform: 'none', fontSize: '0.75rem', py: 0.5 }}
+                      sx={{ flex: 1, borderRadius: 1.5, textTransform: 'none', fontSize: '0.75rem', py: 0.5 }}
                     >
                       {t('shorts_removeVideo') || 'Remove'}
                     </Button>
@@ -690,6 +690,8 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
               </Box>
             )}
           </Box>
+        )}
+          </>
         )}
       </Box>
     </GlassCard>

@@ -53,7 +53,7 @@ const ShortsContainer = () => {
 
   // NAYA: RTK Query hooks
   const { data: config } = shortsApiAction.useGetShortsConfigQuery();
-  const youtubeEnabled = config?.youtubeEnabled !== false;
+  const youtubeEnabled = config?.youtubeEnabled === true;
   const [createJob] = shortsApiAction.useCreateJobMutation();
   const [createUploadJob] = shortsApiAction.useCreateUploadJobMutation();
   const [regenerate, { isLoading: isRegenerating }] = shortsApiAction.useRegenerateMutation();
@@ -241,7 +241,7 @@ const ShortsContainer = () => {
 
       <Grid container spacing={3}>
         {/* Left column — setup */}
-        <Grid size={{ xs: 12, lg: 5 }}>
+        <Grid size={{ xs: 12, lg: 4 }}>
           {/* Source URL / Upload card */}
           <SourceCard
             onSourceReady={handleSourceReady}
@@ -274,7 +274,7 @@ const ShortsContainer = () => {
         </Grid>
 
         {/* Right column — results */}
-        <Grid size={{ xs: 12, lg: 7 }}>
+        <Grid size={{ xs: 12, lg: 8 }}>
           {/* Progress card — job active or failed hone par dikhao */}
           {showProgress && activeJob?.status !== 'done' && (
             <ProgressCard

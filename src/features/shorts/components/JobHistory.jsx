@@ -242,7 +242,7 @@ const JobHistory = ({ onSelectJob, activeJobId }) => {
                   </ListItemAvatar>
 
                   <ListItemText
-                    secondaryTypographyProps={{ component: 'div' }}
+                    slots={{ secondary: 'div' }}
                     primary={
                       <Typography
                         variant="caption"

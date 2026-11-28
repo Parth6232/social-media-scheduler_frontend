@@ -104,12 +104,14 @@ const Sidebar = ({ mobileOpen, handleDrawerToggle }) => {
                     />
                   )}
                   <ListItemIcon
-                    component={motion.div}
-                    whileHover={{ scale: 1.12 }}
-                    style={{ perspective: 400, position: 'relative', zIndex: 1 }}
-                    sx={{ minWidth: 36, color: 'inherit', display: 'flex', '& svg': { fontSize: 20 } }}
+                    sx={{ minWidth: 36, color: 'inherit', display: 'flex', '& svg': { fontSize: 20 }, position: 'relative', zIndex: 1 }}
                   >
-                    {item.icon}
+                    <motion.div
+                      whileHover={{ scale: 1.12 }}
+                      style={{ perspective: 400, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      {item.icon}
+                    </motion.div>
                   </ListItemIcon>
                   <ListItemText
                     primary={t(item.labelKey)}

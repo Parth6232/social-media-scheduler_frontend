@@ -515,12 +515,14 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                 disabled={disabled || isFetching}
                 error={!!urlError}
                 helperText={urlError || ''}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LinkIcon sx={{ color: 'text.disabled', fontSize: 18 }} />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <LinkIcon sx={{ color: 'text.disabled', fontSize: 18 }} />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
                 sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
               />

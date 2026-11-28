@@ -242,8 +242,191 @@ const MusicSelectorSheet = ({ open, onClose, onSelect, selectedTrackId, fill = f
     }
   };
 
+  // ── Shared inner content (header + tabs + scrollable list) ──────────────────
+  const content = (
+    <>
+      {/* Header */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 1, pb: 0.5 }}>
+        <Typography variant="h6" fontWeight={700} sx={{ color: 'white' }}>
+          {t('selectMusic')}
+        </Typography>
+        <IconButton onClick={onClose} size="small" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+          <CloseIcon />
+        </IconButton>
+      </Box>
+
+      {/* Tabs */}
+      <Tabs
+        value={tab}
+        onChange={(e, v) => setTab(v)}
+        variant="fullWidth"
+        sx={{
+          px: 1,
+          '& .MuiTab-root': {
+            textTransform: 'none', fontWeight: 600, fontSize: '0.83rem',
+            color: 'rgba(255,255,255,0.5)', minHeight: 40,
+          },
+          '& .Mui-selected': { color: 'white' },
+          '& .MuiTabs-indicator': { backgroundColor: '#2563EB', height: 3, borderRadius: 3 },
+        }}
+      >
+        <Tab label={t('myLibrary')} />
+        <Tab label={t('discover')} />
+        <Tab label={t('uploadFromDevice')} />
+      </Tabs>
+
+      {/* Scrollable list area */}
+      <Box sx={{
+        flex: 1,
+        minHeight: 0,
+        overflowY: 'auto',
+        px: 1.5,
+        pt: 1,
+        pb: { xs: 'calc(env(safe-area-inset-bottom, 0px) + 16px)', sm: 2 },
+        '::-webkit-scrollbar': { display: 'none' },
+      }}>
+
+        {/* ── Tab 0: My Library ── */}
+        {tab === 0 && (
+          myTracksLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}>
+              <CircularProgress size={28} sx={{ color: '#2563EB' }} />
+            </Box>
+          ) : myTracks.length === 0 ? (
+            <EmptyState icon={LibraryMusicIcon} text={t('noMusicFound')} />
+          ) : (
+            <List disablePadding>
+              {myTracks.map(track => (
+                <TrackItem
+                  key={track._id}
+                  track={track}
+                  isPlaying={playingTrack?._id === track._id}
+                  onPlayPause={handlePlayPause}
+                  onSelect={handleSelectMyTrack}
+                  isSelected={selectedTrackId === track._id}
+                />
+              ))}
+            </List>
+          )
+        )}
+
+        {/* ── Tab 1: Discover ── */}
+        {tab === 1 && (
+          <Box>
+            <TextField
+              fullWidth
+              size="small"
+              autoFocus
+              placeholder={t('searchMusic')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon sx={{ color: 'rgba(255,255,255,0.4)', fontSize: 20 }} />
+                  </InputAdornment>
+                )
+              }}
+              sx={{
+                mb: 1.5,
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 3,
+                  bgcolor: 'rgba(255,255,255,0.06)',
+                  color: 'white',
+                  '& fieldset': { borderColor: 'rgba(255,255,255,0.12)' },
+                  '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
+                  '&.Mui-focused fieldset': { borderColor: '#2563EB' },
+                },
+                '& input::placeholder': { color: 'rgba(255,255,255,0.35)' },
+              }}
+            />
+            {discoverLoading ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}>
+                <CircularProgress size={28} sx={{ color: '#2563EB' }} />
+              </Box>
+            ) : discoverResults.length === 0 ? (
+              <EmptyState icon={SearchIcon} text={searchQuery ? t('noMusicFound') : t('searchMusic')} />
+            ) : (
+              <List disablePadding>
+                {discoverResults.map(track => (
+                  <TrackItem
+                    key={track.externalId}
+                    track={track}
+                    isPlaying={playingTrack?.externalId === track.externalId}
+                    onPlayPause={handlePlayPause}
+                    onSelect={handleSelectDiscoverTrack}
+                    isLoading={importingId === track.externalId}
+                    isSelected={selectedTrackId === track.externalId}
+                  />
+                ))}
+              </List>
+            )}
+            {importingId && (
+              <Typography variant="caption" sx={{ color: '#2563EB', display: 'block', textAlign: 'center', mt: 1 }}>
+                {t('addingToLibrary')}
+              </Typography>
+            )}
+          </Box>
+        )}
+
+        {/* ── Tab 2: Upload from Device ── */}
+        {tab === 2 && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 2, px: 1 }}>
+            <input ref={fileInputRef} type="file" accept="audio/*" style={{ display: 'none' }} onChange={handleFileUpload} />
+            <Box
+              onClick={() => !uploadingAudio && fileInputRef.current?.click()}
+              sx={{
+                border: '2px dashed rgba(37,99,235,0.4)',
+                borderRadius: 4,
+                p: 4,
+                width: '100%',
+                minHeight: 220,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 1.5,
+                cursor: uploadingAudio ? 'default' : 'pointer',
+                transition: 'border-color 0.2s, background-color 0.2s',
+                '&:hover': uploadingAudio ? {} : {
+                  borderColor: '#2563EB',
+                  bgcolor: 'rgba(37,99,235,0.06)',
+                },
+              }}
+            >
+              {uploadingAudio ? (
+                <>
+                  <CircularProgress size={36} sx={{ color: '#2563EB' }} />
+                  <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.6)' }}>{t('processing')}</Typography>
+                </>
+              ) : (
+                <>
+                  <UploadFileIcon sx={{ fontSize: 52, color: '#2563EB' }} />
+                  <Typography variant="subtitle2" fontWeight={700} sx={{ color: 'white' }}>{t('uploadFromDevice')}</Typography>
+                  <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', textAlign: 'center' }}>
+                    MP3, M4A, WAV supported
+                  </Typography>
+                </>
+              )}
+            </Box>
+          </Box>
+        )}
+
+      </Box>
+    </>
+  );
+
+  // ── fill=true: flat box that fills the Dialog paper ──────────────────────────
+  if (fill) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, bgcolor: '#111', overflow: 'hidden' }}>
+        {content}
+      </Box>
+    );
+  }
+
+  // ── fill=false: existing absolute scrim + slide-up panel (unchanged) ─────────
   return (
-    // Bug 2a: absolute positioned Box inside Dialog — no nested Modal/Drawer
     <Box sx={{
       position: 'absolute', inset: 0,
       zIndex: 6,
@@ -263,17 +446,10 @@ const MusicSelectorSheet = ({ open, onClose, onSelect, selectedTrackId, fill = f
       {/* Slide-up Panel */}
       <Box sx={{
         position: 'absolute', left: 0, right: 0,
-        ...(fill ? {
-          top: 0,
-          bottom: 0,
-          height: '100%',
-          borderRadius: '16px',
-        } : {
-          bottom: 0,
-          height: '76%',
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
-        }),
+        bottom: 0,
+        height: '76%',
+        borderTopLeftRadius: 20,
+        borderTopRightRadius: 20,
         bgcolor: '#111',
         display: 'flex',
         flexDirection: 'column',
@@ -282,179 +458,10 @@ const MusicSelectorSheet = ({ open, onClose, onSelect, selectedTrackId, fill = f
         transition: 'transform 0.32s cubic-bezier(0.32,0.72,0,1)',
       }}>
         {/* Drag handle */}
-        {!fill && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.5, pb: 0 }}>
-            <Box sx={{ width: 38, height: 4, bgcolor: 'rgba(255,255,255,0.18)', borderRadius: 2 }} />
-          </Box>
-        )}
-
-        {/* Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 1, pb: 0.5 }}>
-          <Typography variant="h6" fontWeight={700} sx={{ color: 'white' }}>
-            {t('selectMusic')}
-          </Typography>
-          <IconButton onClick={onClose} size="small" sx={{ color: 'rgba(255,255,255,0.7)' }}>
-            <CloseIcon />
-          </IconButton>
+        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.5, pb: 0 }}>
+          <Box sx={{ width: 38, height: 4, bgcolor: 'rgba(255,255,255,0.18)', borderRadius: 2 }} />
         </Box>
-
-        {/* Tabs — fullWidth, Bug 3 polish */}
-        <Tabs
-          value={tab}
-          onChange={(e, v) => setTab(v)}
-          variant="fullWidth"
-          sx={{
-            px: 1,
-            '& .MuiTab-root': {
-              textTransform: 'none', fontWeight: 600, fontSize: '0.83rem',
-              color: 'rgba(255,255,255,0.5)', minHeight: 40,
-            },
-            '& .Mui-selected': { color: 'white' },
-            '& .MuiTabs-indicator': { backgroundColor: '#2563EB', height: 3, borderRadius: 3 }
-          }}
-        >
-          <Tab label={t('myLibrary')} />
-          <Tab label={t('discover')} />
-          <Tab label={t('uploadFromDevice')} />
-        </Tabs>
-
-        {/* Scrollable content */}
-        <Box sx={{
-          flex: 1,
-          overflowY: 'auto',
-          px: 1.5,
-          pt: 1,
-          pb: { xs: 'calc(env(safe-area-inset-bottom, 0px) + 16px)', sm: 2 },
-          '::-webkit-scrollbar': { display: 'none' },
-        }}>
-
-          {/* ── Tab 0: My Library ── */}
-          {tab === 0 && (
-            myTracksLoading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}>
-                <CircularProgress size={28} sx={{ color: '#2563EB' }} />
-              </Box>
-            ) : myTracks.length === 0 ? (
-              <EmptyState icon={LibraryMusicIcon} text={t('noMusicFound')} />
-            ) : (
-              <List disablePadding>
-                {myTracks.map(track => (
-                  <TrackItem
-                    key={track._id}
-                    track={track}
-                    isPlaying={playingTrack?._id === track._id}
-                    onPlayPause={handlePlayPause}
-                    onSelect={handleSelectMyTrack}
-                    isSelected={selectedTrackId === track._id}
-                  />
-                ))}
-              </List>
-            )
-          )}
-
-          {/* ── Tab 1: Discover ── */}
-          {tab === 1 && (
-            <Box>
-              <TextField
-                fullWidth
-                size="small"
-                autoFocus
-                placeholder={t('searchMusic')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon sx={{ color: 'rgba(255,255,255,0.4)', fontSize: 20 }} />
-                    </InputAdornment>
-                  )
-                }}
-                sx={{
-                  mb: 1.5,
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 3,
-                    bgcolor: 'rgba(255,255,255,0.06)',
-                    color: 'white',
-                    '& fieldset': { borderColor: 'rgba(255,255,255,0.12)' },
-                    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
-                    '&.Mui-focused fieldset': { borderColor: '#2563EB' },
-                  },
-                  '& input::placeholder': { color: 'rgba(255,255,255,0.35)' },
-                }}
-              />
-              {discoverLoading ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}>
-                  <CircularProgress size={28} sx={{ color: '#2563EB' }} />
-                </Box>
-              ) : discoverResults.length === 0 ? (
-                <EmptyState icon={SearchIcon} text={searchQuery ? t('noMusicFound') : t('searchMusic')} />
-              ) : (
-                <List disablePadding>
-                  {discoverResults.map(track => (
-                    <TrackItem
-                      key={track.externalId}
-                      track={track}
-                      isPlaying={playingTrack?.externalId === track.externalId}
-                      onPlayPause={handlePlayPause}
-                      onSelect={handleSelectDiscoverTrack}
-                      isLoading={importingId === track.externalId}
-                      isSelected={selectedTrackId === track.externalId}
-                    />
-                  ))}
-                </List>
-              )}
-              {importingId && (
-                <Typography variant="caption" sx={{ color: '#2563EB', display: 'block', textAlign: 'center', mt: 1 }}>
-                  {t('addingToLibrary')}
-                </Typography>
-              )}
-            </Box>
-          )}
-
-          {/* ── Tab 2: Upload from Device ── */}
-          {tab === 2 && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', pt: 2, px: 1 }}>
-              <input ref={fileInputRef} type="file" accept="audio/*" style={{ display: 'none' }} onChange={handleFileUpload} />
-              <Box
-                onClick={() => !uploadingAudio && fileInputRef.current?.click()}
-                sx={{
-                  border: '2px dashed rgba(37,99,235,0.4)',
-                  borderRadius: 4,
-                  p: 4,
-                  width: '100%',
-                  minHeight: 220,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 1.5,
-                  cursor: uploadingAudio ? 'default' : 'pointer',
-                  transition: 'border-color 0.2s, background-color 0.2s',
-                  '&:hover': uploadingAudio ? {} : {
-                    borderColor: '#2563EB',
-                    bgcolor: 'rgba(37,99,235,0.06)',
-                  },
-                }}
-              >
-                {uploadingAudio ? (
-                  <>
-                    <CircularProgress size={36} sx={{ color: '#2563EB' }} />
-                    <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.6)' }}>{t('processing')}</Typography>
-                  </>
-                ) : (
-                  <>
-                    <UploadFileIcon sx={{ fontSize: 52, color: '#2563EB' }} />
-                    <Typography variant="subtitle2" fontWeight={700} sx={{ color: 'white' }}>{t('uploadFromDevice')}</Typography>
-                    <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', textAlign: 'center' }}>
-                      MP3, M4A, WAV supported
-                    </Typography>
-                  </>
-                )}
-              </Box>
-            </Box>
-          )}
-
-        </Box>
+        {content}
       </Box>
     </Box>
   );

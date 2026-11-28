@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { Outlet, useLocation } from 'react-router-dom';
+import { useOutlet, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import Sidebar from '../../common/Sidebar';
@@ -9,6 +9,7 @@ import PlayBackground from '../../common/components/motion/PlayBackground';
 const AppLayoutContainer = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const outlet = useOutlet();
 
   // Thin aurora progress bar that follows page scroll
   const { scrollYProgress } = useScroll();
@@ -44,7 +45,7 @@ const AppLayoutContainer = () => {
                 ...Object.fromEntries([...Array(12)].map((_, i) => [`& > div > *:nth-of-type(${i + 1})`, { animationDelay: `${0.03 + i * 0.05}s` }])),
               }}
             >
-              <Outlet />
+              {outlet}
             </Box>
           </AnimatePresence>
         </Box>

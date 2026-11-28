@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Box, Typography } from '@mui/material';
 import MovieFilterIcon from '@mui/icons-material/MovieFilter';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 
 import { useTranslation } from '../../i18n/useTranslation';
@@ -40,6 +40,7 @@ const ShortsContainer = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Ref for scrolling results into view on mobile when job starts
@@ -79,12 +80,15 @@ const ShortsContainer = () => {
 
   // NAYA: URL me job id sync karo
   useEffect(() => {
+    if (location.pathname !== '/shorts') return;
     if (activeJobId) {
+      if (searchParams.get('job') === activeJobId) return;
       setSearchParams({ job: activeJobId }, { replace: true });
     } else {
+      if (!searchParams.has('job')) return;
       setSearchParams({}, { replace: true });
     }
-  }, [activeJobId, setSearchParams]);
+  }, [activeJobId, location.pathname, searchParams, setSearchParams]);
 
   // NAYA: mobile me results scroll — when job starts on any screen size
   useEffect(() => {

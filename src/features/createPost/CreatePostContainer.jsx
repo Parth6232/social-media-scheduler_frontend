@@ -151,7 +151,7 @@ const CreatePostContainer = () => {
   // NAYA: AI Shorts se "Create Post" preset data handle karo
   useEffect(() => {
     const preset = location.state?.shortsPreset;
-    if (preset) {
+    if (preset?.mediaUrl) {
       const { mediaUrl, mediaDuration, suggestedCaption } = preset;
       setPostType('reel');
       setStep('compose');
@@ -160,9 +160,8 @@ const CreatePostContainer = () => {
       setPreview(mediaUrl);
       if (mediaDuration) setVideoDuration(mediaDuration);
       if (suggestedCaption) setContent(suggestedCaption);
-      navigate('/create', { replace: true, state: null });
     }
-  }, [location.state, navigate]);
+  }, [location.state]);
 
   // ─── Derived rule values ───────────────────────────────────────────
   const rule = postType ? POST_RULES[postType] : null;

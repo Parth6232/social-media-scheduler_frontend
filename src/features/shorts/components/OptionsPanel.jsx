@@ -128,6 +128,7 @@ const OptionsPanel = ({ options, onChange, onGenerate, isGenerating, isDisabled,
   const isGenerateDisabled = isDisabled || isGenerating || authorized === false || generateBlocked;
 
   return (
+    <>
     <GlassCard sx={{ width: '100%', minWidth: 0, borderRadius: '16px', border: '1px solid', borderColor: 'divider', mb: 0 }}>
       <Box sx={{ p: { xs: 2, sm: 2.5, md: 3 }, pb: { xs: '76px', md: 3 } }}>
           {/* Card Header: full width at top */}
@@ -531,32 +532,39 @@ const OptionsPanel = ({ options, onChange, onGenerate, isGenerating, isDisabled,
           )}
         </Box>
 
-        {/* Music Selector Dialog */}
+        {/* Music Selector Dialog — rendered outside GlassCard, portals to body */}
         <Dialog
           open={musicSheetOpen}
           onClose={() => setMusicSheetOpen(false)}
           fullWidth
           maxWidth="sm"
           fullScreen={isMobile}
+          sx={{ zIndex: (t) => t.zIndex.modal + 10 }}
+          slotProps={{ backdrop: { sx: { backgroundColor: 'rgba(0,0,0,0.6)' } } }}
           PaperProps={{
             sx: {
-              position: 'relative',
               height: isMobile ? '100%' : 'min(680px, 88vh)',
               borderRadius: isMobile ? 0 : '16px',
               overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
               backgroundImage: 'none',
+              bgcolor: '#111',
             },
           }}
         >
-          <MusicSelectorSheet
-            fill
-            open={musicSheetOpen}
-            onClose={() => setMusicSheetOpen(false)}
-            onSelect={handleMusicSelect}
-            selectedTrackId={musicTrack?._id}
-          />
+          {musicSheetOpen && (
+            <MusicSelectorSheet
+              fill
+              open
+              onClose={() => setMusicSheetOpen(false)}
+              onSelect={handleMusicSelect}
+              selectedTrackId={musicTrack?._id}
+            />
+          )}
         </Dialog>
       </GlassCard>
+    </>
   );
 };
 

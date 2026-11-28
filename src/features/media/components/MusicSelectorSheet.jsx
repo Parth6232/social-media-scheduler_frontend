@@ -141,7 +141,7 @@ const TrackItem = ({ track, isPlaying, onPlayPause, onSelect, isSelected, isLoad
 
 // ── Main Component ────────────────────────────────────────────────────────────
 // Bug 2a: No Drawer/Portal. Renders as a positioned Box inside the Dialog.
-const MusicSelectorSheet = ({ open, onClose, onSelect, selectedTrackId }) => {
+const MusicSelectorSheet = ({ open, onClose, onSelect, selectedTrackId, fill = false }) => {
   const { t } = useTranslation();
   const [tab, setTab] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -262,11 +262,19 @@ const MusicSelectorSheet = ({ open, onClose, onSelect, selectedTrackId }) => {
 
       {/* Slide-up Panel */}
       <Box sx={{
-        position: 'absolute', left: 0, right: 0, bottom: 0,
-        height: '76%',
+        position: 'absolute', left: 0, right: 0,
+        ...(fill ? {
+          top: 0,
+          bottom: 0,
+          height: '100%',
+          borderRadius: '16px',
+        } : {
+          bottom: 0,
+          height: '76%',
+          borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+        }),
         bgcolor: '#111',
-        borderTopLeftRadius: 20,
-        borderTopRightRadius: 20,
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
@@ -274,9 +282,11 @@ const MusicSelectorSheet = ({ open, onClose, onSelect, selectedTrackId }) => {
         transition: 'transform 0.32s cubic-bezier(0.32,0.72,0,1)',
       }}>
         {/* Drag handle */}
-        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.5, pb: 0 }}>
-          <Box sx={{ width: 38, height: 4, bgcolor: 'rgba(255,255,255,0.18)', borderRadius: 2 }} />
-        </Box>
+        {!fill && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.5, pb: 0 }}>
+            <Box sx={{ width: 38, height: 4, bgcolor: 'rgba(255,255,255,0.18)', borderRadius: 2 }} />
+          </Box>
+        )}
 
         {/* Header */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, pt: 1, pb: 0.5 }}>
@@ -309,7 +319,14 @@ const MusicSelectorSheet = ({ open, onClose, onSelect, selectedTrackId }) => {
         </Tabs>
 
         {/* Scrollable content */}
-        <Box sx={{ flex: 1, overflowY: 'auto', px: 1.5, pt: 1, '::-webkit-scrollbar': { display: 'none' } }}>
+        <Box sx={{
+          flex: 1,
+          overflowY: 'auto',
+          px: 1.5,
+          pt: 1,
+          pb: { xs: 'calc(env(safe-area-inset-bottom, 0px) + 16px)', sm: 2 },
+          '::-webkit-scrollbar': { display: 'none' },
+        }}>
 
           {/* ── Tab 0: My Library ── */}
           {tab === 0 && (

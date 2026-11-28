@@ -84,28 +84,107 @@ const RangeSelector = ({ durationSec, limits, disabled, onChange }) => {
   }, [required, durationSec, maxRangeSec]);
 
   return (
-    <GlassCard sx={{ mb: 3, borderRadius: 3 }}>
-      <Box sx={{ p: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
-          <ContentCutIcon sx={{ color: '#2563EB', fontSize: 20 }} />
-          <Typography variant="subtitle2" fontWeight={600}>Video section</Typography>
-          <Typography variant="caption" sx={{ color: 'text.disabled', fontFamily: 'monospace', ml: 'auto', whiteSpace: 'nowrap' }}>
+    <GlassCard sx={{ width: '100%', minWidth: 0, borderRadius: '16px', border: '1px solid', borderColor: 'divider', mb: 0 }}>
+      <Box sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
+        {/* Header row: 40x40 icon tile + title + subtitle */}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mb: 2.5, flexWrap: 'nowrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '12px',
+                bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(37,99,235,0.2)' : 'rgba(37,99,235,0.1)',
+                color: '#2563EB',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <ContentCutIcon sx={{ fontSize: 19 }} />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="subtitle2" fontWeight={600} sx={{ lineHeight: 1.25, fontSize: '1rem', letterSpacing: '-0.01em' }}>
+                Video Section
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: 'text.secondary',
+                  fontSize: '0.78rem',
+                  display: { xs: 'none', sm: '-webkit-box' },
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                  mt: 0.25,
+                  lineHeight: 1.35,
+                }}
+              >
+                Pick a section of the video for your clips
+              </Typography>
+            </Box>
+          </Box>
+          {/* Total duration — right aligned, sm+: inline; xs: hidden (shown below as chip) */}
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary',
+              fontFamily: 'monospace',
+              fontVariantNumeric: 'tabular-nums',
+              whiteSpace: 'nowrap',
+              bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)',
+              px: 1.25,
+              py: 0.6,
+              borderRadius: '8px',
+              display: { xs: 'none', sm: 'block' },
+              flexShrink: 0,
+              fontSize: '0.78rem',
+              fontWeight: 500,
+            }}
+          >
             Total {fmtTime(durationSec)}
           </Typography>
         </Box>
 
+        {/* xs: total duration as chip under header */}
+        <Chip
+          label={`Total ${fmtTime(durationSec)}`}
+          size="small"
+          sx={{
+            display: { xs: 'inline-flex', sm: 'none' },
+            mb: 2,
+            fontFamily: 'monospace',
+            fontVariantNumeric: 'tabular-nums',
+            fontSize: '0.72rem',
+            fontWeight: 500,
+            height: 24,
+            bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)',
+            color: 'text.secondary',
+            border: '1px solid',
+            borderColor: 'divider',
+          }}
+        />
+
         {required ? (
           <Alert
+            variant="outlined"
             severity="warning"
             icon={<WarningAmberIcon fontSize="inherit" />}
-            sx={{ mb: 2, borderRadius: 2, '& .MuiAlert-message': { fontSize: '0.8rem' } }}
+            sx={{
+              mb: 2,
+              borderRadius: '12px',
+              py: 0.5,
+              fontSize: '0.8rem',
+              '& .MuiAlert-message': { fontSize: '0.8rem', lineHeight: 1.5 },
+            }}
           >
-            This video is {fmtTime(durationSec)} long. Videos longer than {maxMinutes} min can&apos;t be processed in one go. Please pick any {maxRangeMinutes}-minute section (for example 10:00 to 40:00) and we&apos;ll generate the clips from that part.
+            This video is {fmtTime(durationSec)} long (limit {maxMinutes} min per run). Pick a {maxRangeMinutes}-minute section below.
           </Alert>
         ) : (
           <FormControlLabel
-            control={<Switch checked={enabled} onChange={toggle} disabled={disabled} />}
-            label={<Typography variant="body2">Create shorts only from a specific part of the video</Typography>}
+            control={<Switch checked={enabled} onChange={toggle} disabled={disabled} size="small" />}
+            label={<Typography variant="body2" sx={{ fontSize: '0.84rem' }}>Create shorts from a specific part of the video</Typography>}
             sx={{ mb: enabled ? 1.5 : 0 }}
           />
         )}
@@ -113,22 +192,55 @@ const RangeSelector = ({ durationSec, limits, disabled, onChange }) => {
         {active && (
           <>
             {windows.length > 1 && (
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>
-                {windows.map(([s, e]) => (
-                  <Chip
-                    key={s}
-                    size="small"
-                    clickable
-                    disabled={disabled}
-                    label={`${fmtTime(s)} – ${fmtTime(e)}`}
-                    color={parseTime(from) === s && parseTime(to) === e ? 'primary' : 'default'}
-                    onClick={() => { setFrom(fmtTime(s)); setTo(fmtTime(e)); }}
-                  />
-                ))}
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: { xs: 'nowrap', sm: 'wrap' },
+                  overflowX: { xs: 'auto', sm: 'visible' },
+                  gap: 1,
+                  mb: 2,
+                  pb: { xs: 0.5, sm: 0 },
+                  '&::-webkit-scrollbar': { display: 'none' },
+                  scrollbarWidth: 'none',
+                }}
+              >
+                {windows.map(([s, e]) => {
+                  const isSelected = parseTime(from) === s && parseTime(to) === e;
+                  return (
+                    <Chip
+                      key={s}
+                      size="small"
+                      clickable
+                      disabled={disabled}
+                      label={`${fmtTime(s)} – ${fmtTime(e)}`}
+                      onClick={() => { setFrom(fmtTime(s)); setTo(fmtTime(e)); }}
+                      sx={{
+                        flexShrink: 0,
+                        fontFamily: 'monospace',
+                        fontVariantNumeric: 'tabular-nums',
+                        fontSize: '0.74rem',
+                        height: 30,
+                        borderRadius: '8px',
+                        ...(isSelected
+                          ? {
+                              background: 'linear-gradient(135deg, #2563EB, #7C3AED)',
+                              color: '#fff',
+                              fontWeight: 700,
+                              border: 'none',
+                            }
+                          : {
+                              bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+                              borderColor: 'divider',
+                            }),
+                      }}
+                    />
+                  );
+                })}
               </Box>
             )}
 
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
+            {/* From/To always side by side, 44px high */}
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
               <TextField
                 size="small"
                 label="From"
@@ -137,22 +249,32 @@ const RangeSelector = ({ durationSec, limits, disabled, onChange }) => {
                 onChange={(e) => setFrom(e.target.value)}
                 disabled={disabled}
                 error={!result.valid}
-                sx={{ flex: 1, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '12px',
+                    height: 44,
+                  },
+                }}
               />
               <TextField
                 size="small"
                 label="To"
-                placeholder="30:00"
+                placeholder="40:00"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
                 disabled={disabled}
                 error={!result.valid}
-                sx={{ flex: 1, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '12px',
+                    height: 44,
+                  },
+                }}
               />
             </Box>
             <Typography
               variant="caption"
-              sx={{ display: 'block', mt: 0.75, color: result.valid ? 'text.secondary' : 'error.main' }}
+              sx={{ display: 'block', mt: 0.75, color: result.valid ? 'text.secondary' : 'error.main', fontSize: '0.75rem' }}
             >
               {result.valid
                 ? `Selected ${fmtTime(result.end - result.start)} (max ${maxRangeMinutes} min). Format: mm:ss or h:mm:ss`

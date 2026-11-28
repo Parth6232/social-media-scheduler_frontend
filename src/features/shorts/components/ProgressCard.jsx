@@ -41,39 +41,67 @@ const ProgressCard = ({ job, onRegenerate, onStartOver, isRegenerating }) => {
   const failedStep = progress < 34 ? 0 : progress < 62 ? 2 : 3;
 
   return (
-    <GlassCard sx={{ mb: 3, borderRadius: 3 }}>
-      <Box sx={{ p: 3 }}>
-        {/* Title + status chip */}
+    <GlassCard sx={{ mb: 3, borderRadius: 4, border: '1px solid', borderColor: 'divider' }}>
+      <Box sx={{ p: { xs: 2, md: 3 } }}>
+        {/* Title + status chip on left, big percentage on right */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-          <Typography variant="subtitle2" fontWeight={700}>Processing</Typography>
-          <Chip
-            size="small"
-            label={job?.status ?? 'queued'}
-            sx={{
-              fontWeight: 600, fontSize: '0.72rem', textTransform: 'capitalize',
-              bgcolor: isFailed
-                ? 'rgba(239,68,68,0.12)'
-                : isDone
-                  ? 'rgba(16,185,129,0.12)'
-                  : 'rgba(37,99,235,0.1)',
-              color: isFailed ? '#EF4444' : isDone ? '#10B981' : '#2563EB',
-              border: '1px solid',
-              borderColor: isFailed
-                ? 'rgba(239,68,68,0.3)'
-                : isDone
-                  ? 'rgba(16,185,129,0.3)'
-                  : 'rgba(37,99,235,0.25)',
-            }}
-          />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="subtitle2" fontWeight={600} sx={{ fontSize: '0.9rem', letterSpacing: '-0.01em' }}>
+              Processing
+            </Typography>
+            <Chip
+              size="small"
+              label={job?.status ?? 'queued'}
+              sx={{
+                fontWeight: 600, fontSize: '0.72rem', textTransform: 'capitalize',
+                bgcolor: isFailed
+                  ? 'rgba(239,68,68,0.12)'
+                  : isDone
+                    ? 'rgba(16,185,129,0.12)'
+                    : 'rgba(37,99,235,0.1)',
+                color: isFailed ? '#EF4444' : isDone ? '#10B981' : '#2563EB',
+                border: '1px solid',
+                borderColor: isFailed
+                  ? 'rgba(239,68,68,0.3)'
+                  : isDone
+                    ? 'rgba(16,185,129,0.3)'
+                    : 'rgba(37,99,235,0.25)',
+              }}
+            />
+          </Box>
+          {!isFailed && (
+            <Typography
+              variant="h6"
+              fontWeight={700}
+              sx={{ fontVariantNumeric: 'tabular-nums', fontFamily: 'monospace', fontSize: { xs: '1.1rem', sm: '1.25rem' } }}
+            >
+              {progress}%
+            </Typography>
+          )}
         </Box>
 
-        {/* Stepper — horizontal */}
+        {/* Stepper — alternativeLabel with thin connectors */}
         <Stepper
           activeStep={isFailed ? failedStep : activeStep}
           alternativeLabel
           sx={{
-            mb: 2,
-            '& .MuiStepLabel-label': { fontSize: '0.72rem' },
+            mb: 2.5,
+            // thinner connector lines
+            '& .MuiStepConnector-line': {
+              borderTopWidth: 1,
+              borderColor: (th) => th.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)',
+            },
+            '& .MuiStepConnector-root.Mui-completed .MuiStepConnector-line': {
+              borderColor: '#10B981',
+            },
+            '& .MuiStepConnector-root.Mui-active .MuiStepConnector-line': {
+              borderColor: '#2563EB',
+            },
+            '& .MuiStepLabel-label': { fontSize: { xs: '0.65rem', sm: '0.72rem' }, mt: 0.5 },
+            // On xs: show only the active step's label to save space
+            '& .MuiStepLabel-label:not(.Mui-active)': {
+              display: { xs: 'none', sm: 'block' },
+            },
             '& .MuiStepIcon-root.Mui-active': { color: '#2563EB' },
             '& .MuiStepIcon-root.Mui-completed': { color: '#10B981' },
           }}
@@ -93,27 +121,28 @@ const ProgressCard = ({ job, onRegenerate, onStartOver, isRegenerating }) => {
           ))}
         </Stepper>
 
-        {/* Stage text + progress bar */}
+        {/* Slim rounded progress bar + stage text underneath */}
         {!isFailed && (
-          <>
-            {job?.stage && (
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-                {job.stage}
-              </Typography>
-            )}
+          <Box sx={{ mb: 1 }}>
             <LinearProgress
               variant="determinate"
               value={progress}
               sx={{
-                borderRadius: 2, height: 6,
+                borderRadius: 4,
+                height: 6,
                 bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(37,99,235,0.15)' : 'rgba(37,99,235,0.1)',
-                '& .MuiLinearProgress-bar': { bgcolor: '#2563EB', borderRadius: 2 },
+                '& .MuiLinearProgress-bar': {
+                  background: 'linear-gradient(135deg, #2563EB, #7C3AED)',
+                  borderRadius: 4,
+                },
               }}
             />
-            <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', textAlign: 'right', mt: 0.5 }}>
-              {progress}%
-            </Typography>
-          </>
+            {job?.stage && (
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1, fontSize: '0.72rem' }}>
+                {job.stage}
+              </Typography>
+            )}
+          </Box>
         )}
 
         {/* Warning */}
@@ -129,22 +158,32 @@ const ProgressCard = ({ job, onRegenerate, onStartOver, isRegenerating }) => {
             <Alert severity="error" sx={{ mb: 2, borderRadius: 2, '& .MuiAlert-message': { fontSize: '0.8rem' } }}>
               {job?.error || 'Something went wrong. Please try again.'}
             </Alert>
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
+            {/* Buttons: stacked on xs, side by side on sm+ */}
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
               <Button
                 variant="contained"
                 onClick={onRegenerate}
                 loading={isRegenerating}
-                sx={{ borderRadius: 2, flex: 1 }}
+                fullWidth
+                sx={{
+                  borderRadius: 2.5,
+                  py: 1,
+                  fontWeight: 600,
+                  background: 'linear-gradient(135deg, #2563EB, #7C3AED)',
+                  color: '#fff',
+                  minHeight: 44,
+                }}
               >
-                {t('shorts_tryAgain')}
+                {t('shorts_tryAgain') || 'Try again'}
               </Button>
               <Button
                 variant="outlined"
                 onClick={onStartOver}
                 disabled={isRegenerating}
-                sx={{ borderRadius: 2, flex: 1, borderColor: 'divider' }}
+                fullWidth
+                sx={{ borderRadius: 2.5, py: 1, borderColor: 'divider', minHeight: 44 }}
               >
-                {t('shorts_newVideo')}
+                {t('shorts_newVideo') || 'New video'}
               </Button>
             </Box>
           </>

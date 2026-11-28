@@ -73,6 +73,11 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
   const [videoPreviewUrl, setVideoPreviewUrl] = useState(null);
   const previewUrlRef = useRef(null);
   const durationRef = useRef(null); // upload ki video ki lambai (seconds) — range check ke liye
+  const latestTitleRef = useRef('');
+
+  useEffect(() => {
+    latestTitleRef.current = videoTitle;
+  }, [videoTitle]);
 
   // RTK Query source-info mutation
   const [getSourceInfo] = shortsApiAction.useGetSourceInfoMutation();
@@ -106,8 +111,10 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
         URL.revokeObjectURL(previewUrlRef.current);
         previewUrlRef.current = null;
       }
+      durationRef.current = null;
       setVideoFile(null);
       setVideoTitle('');
+      latestTitleRef.current = '';
       setVideoPreviewUrl(null);
     }
   }, [resetKey]);
@@ -209,6 +216,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
     previewUrlRef.current = preview;
 
     const defaultTitle = file.name.replace(/\.[^/.]+$/, '');
+    latestTitleRef.current = defaultTitle;
     setVideoFile(file);
     setVideoPreviewUrl(preview);
     setVideoTitle(defaultTitle);
@@ -221,6 +229,33 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
       size: file.size,
       durationSec: null,
     });
+
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.muted = true;
+    const cleanup = () => {
+      probe.onloadedmetadata = null;
+      probe.onerror = null;
+      probe.removeAttribute('src');
+      probe.load();
+    };
+    probe.onloadedmetadata = () => {
+      const d = probe.duration;
+      if (previewUrlRef.current === preview && Number.isFinite(d) && d > 0) { // ignore if the user already changed/removed the file
+        durationRef.current = d;
+        onSourceReady({
+          mode: 'upload',
+          file,
+          title: latestTitleRef.current || defaultTitle,
+          previewUrl: preview,
+          size: file.size,
+          durationSec: d,
+        });
+      }
+      cleanup();
+    };
+    probe.onerror = cleanup;
+    probe.src = preview;
   }, [dispatch, onSourceReady]);
 
   const {
@@ -245,14 +280,17 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
       URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
     }
+    durationRef.current = null;
     setVideoFile(null);
     setVideoPreviewUrl(null);
     setVideoTitle('');
+    latestTitleRef.current = '';
     onSourceReady(null);
   };
 
   const handleTitleChange = (e) => {
     const val = e.target.value;
+    latestTitleRef.current = val;
     setVideoTitle(val);
     if (videoFile) {
       onSourceReady({
@@ -261,7 +299,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
         title: val,
         previewUrl: videoPreviewUrl,
         size: videoFile.size,
-          durationSec: durationRef.current,
+        durationSec: durationRef.current,
       });
     }
   };
@@ -269,12 +307,12 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
   // Browser ne video ki lambai bata di => parent ko do (60 min se lambi ho to range zaroori)
   const handleVideoMeta = (e) => {
     const d = e.target.duration;
-    if (!videoFile || !Number.isFinite(d)) return;
+    if (!videoFile || !Number.isFinite(d) || d <= 0) return;
     durationRef.current = d;
     onSourceReady({
       mode: 'upload',
       file: videoFile,
-      title: videoTitle || videoFile.name.replace(/\.[^/.]+$/, ''),
+      title: latestTitleRef.current || videoTitle || videoFile.name.replace(/\.[^/.]+$/, ''),
       previewUrl: videoPreviewUrl,
       size: videoFile.size,
       durationSec: d,
@@ -308,111 +346,150 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
   };
 
   return (
-    <GlassCard sx={{ mb: 3, borderRadius: 3 }}>
-      <Box sx={{ p: 3 }}>
-        {/* Source Mode Switcher: 2-tab switch */}
-        <Box
-          sx={{
-            display: 'flex',
-            p: 0.5,
-            borderRadius: 2.5,
-            bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-            border: '1px solid',
-            borderColor: 'divider',
-            mb: 2.5,
-            gap: 0.5,
-          }}
-        >
-          {/* Tab 1: YouTube Link */}
-          <ButtonBase
-            onClick={() => handleModeChange('youtube')}
-            disabled={disabled || configLoading || !youtubeEnabled}
+    <GlassCard sx={{ width: '100%', minWidth: 0, borderRadius: '16px', border: '1px solid', borderColor: 'divider', mb: 0 }}>
+      <Box sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
+        {/* Card Header: 40x40 Icon tile + Title + Subtitle */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5 }}>
+          <Box
             sx={{
-              flex: 1,
-              py: 1,
-              px: 1.5,
-              borderRadius: 2,
+              width: 40,
+              height: 40,
+              borderRadius: '12px',
+              bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.2)' : 'rgba(37, 99, 235, 0.1)',
+              color: '#2563EB',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 0.75,
-              fontWeight: 600,
-              fontSize: '0.84rem',
-              cursor: (disabled || configLoading || !youtubeEnabled) ? 'not-allowed' : 'pointer',
-              opacity: (!youtubeEnabled || configLoading) ? 0.6 : 1,
-              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-              ...(mode === 'youtube'
-                ? {
-                    bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.25)' : '#2563EB',
-                    color: '#fff',
-                    boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
-                    border: (theme) => theme.palette.mode === 'dark' ? '1px solid rgba(37, 99, 235, 0.4)' : 'none',
-                  }
-                : {
-                    color: 'text.secondary',
-                    '&:hover': {
-                      color: (!youtubeEnabled || configLoading) ? 'text.secondary' : 'text.primary',
-                      bgcolor: (!youtubeEnabled || configLoading) ? 'transparent' : ((theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'),
-                    },
-                  }),
+              flexShrink: 0,
             }}
           >
-            <span>🔗</span>
-            <span>{t('shorts_tabYoutube') || 'YouTube Link'}</span>
-            {!configLoading && !youtubeEnabled && (
-              <Chip
-                label="Coming soon"
-                size="small"
-                sx={{
-                  height: 18,
-                  fontSize: '0.65rem',
-                  fontWeight: 600,
-                  ml: 0.5,
-                  bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)',
-                  color: 'text.secondary',
-                }}
-              />
-            )}
-          </ButtonBase>
-
-          {/* Tab 2: Upload Video File */}
-          <ButtonBase
-            onClick={() => handleModeChange('upload')}
-            disabled={disabled || configLoading}
-            sx={{
-              flex: 1,
-              py: 1,
-              px: 1.5,
-              borderRadius: 2,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 0.75,
-              fontWeight: 600,
-              fontSize: '0.84rem',
-              cursor: (disabled || configLoading) ? 'not-allowed' : 'pointer',
-              opacity: configLoading ? 0.6 : 1,
-              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-              ...(mode === 'upload'
-                ? {
-                    bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(37, 99, 235, 0.25)' : '#2563EB',
-                    color: '#fff',
-                    boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
-                    border: (theme) => theme.palette.mode === 'dark' ? '1px solid rgba(37, 99, 235, 0.4)' : 'none',
-                  }
-                : {
-                    color: 'text.secondary',
-                    '&:hover': {
-                      color: configLoading ? 'text.secondary' : 'text.primary',
-                      bgcolor: configLoading ? 'transparent' : ((theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)'),
-                    },
-                  }),
-            }}
-          >
-            <span>📁</span>
-            <span>{t('shorts_tabUpload') || 'Upload Video File'}</span>
-          </ButtonBase>
+            <CloudUploadIcon sx={{ fontSize: 20 }} />
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="subtitle2" fontWeight={600} sx={{ lineHeight: 1.25, fontSize: '1rem', letterSpacing: '-0.01em' }}>
+              Video Source
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+                fontSize: '0.78rem',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                mt: 0.25,
+                lineHeight: 1.35,
+              }}
+            >
+              {youtubeEnabled ? 'Upload a file or enter a YouTube link' : 'Upload a video file'}
+            </Typography>
+          </Box>
         </Box>
+
+        {/* Source Mode Switcher: only shown when YouTube is enabled */}
+        {youtubeEnabled && (
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              p: '4px',
+              height: 44,
+              borderRadius: '12px',
+              bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#F1F5F9',
+              border: '1px solid',
+              borderColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
+              mb: 2.5,
+              gap: 0.5,
+              width: '100%',
+              alignItems: 'center',
+            }}
+          >
+            {/* Tab 1: Upload Video */}
+            <ButtonBase
+              onClick={() => handleModeChange('upload')}
+              disabled={disabled || configLoading}
+              sx={{
+                minWidth: 0,
+                height: '100%',
+                borderRadius: '10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 0.85,
+                fontWeight: 600,
+                fontSize: '0.84rem',
+                whiteSpace: 'nowrap',
+                cursor: (disabled || configLoading) ? 'not-allowed' : 'pointer',
+                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                ...(mode === 'upload'
+                  ? {
+                      bgcolor: (theme) => theme.palette.mode === 'dark' ? '#1E293B' : '#FFFFFF',
+                      color: '#2563EB',
+                      boxShadow: (theme) => theme.palette.mode === 'dark'
+                        ? '0 1px 3px rgba(0,0,0,0.4)'
+                        : '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)',
+                      border: (theme) => theme.palette.mode === 'dark'
+                        ? '1px solid rgba(255,255,255,0.1)'
+                        : '1px solid rgba(0,0,0,0.05)',
+                    }
+                  : {
+                      bgcolor: 'transparent',
+                      color: 'text.secondary',
+                      '&:hover': {
+                        color: 'text.primary',
+                        bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(255, 255, 255, 0.5)',
+                      },
+                    }),
+              }}
+            >
+              <CloudUploadIcon sx={{ fontSize: 17, color: mode === 'upload' ? '#2563EB' : 'inherit' }} />
+              <span>Upload Video</span>
+            </ButtonBase>
+
+            {/* Tab 2: YouTube */}
+            <ButtonBase
+              onClick={() => handleModeChange('youtube')}
+              disabled={disabled || configLoading || !youtubeEnabled}
+              sx={{
+                minWidth: 0,
+                height: '100%',
+                borderRadius: '10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 0.85,
+                fontWeight: 600,
+                fontSize: '0.84rem',
+                whiteSpace: 'nowrap',
+                cursor: (disabled || configLoading || !youtubeEnabled) ? 'not-allowed' : 'pointer',
+                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                ...(mode === 'youtube'
+                  ? {
+                      bgcolor: (theme) => theme.palette.mode === 'dark' ? '#1E293B' : '#FFFFFF',
+                      color: '#2563EB',
+                      boxShadow: (theme) => theme.palette.mode === 'dark'
+                        ? '0 1px 3px rgba(0,0,0,0.4)'
+                        : '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)',
+                      border: (theme) => theme.palette.mode === 'dark'
+                        ? '1px solid rgba(255,255,255,0.1)'
+                        : '1px solid rgba(0,0,0,0.05)',
+                    }
+                  : {
+                      bgcolor: 'transparent',
+                      color: !youtubeEnabled ? 'text.disabled' : 'text.secondary',
+                      '&:hover': {
+                        color: !youtubeEnabled ? 'text.disabled' : 'text.primary',
+                        bgcolor: !youtubeEnabled ? 'transparent' : ((theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(255, 255, 255, 0.5)'),
+                      },
+                    }),
+              }}
+            >
+              <LinkIcon sx={{ fontSize: 17, color: mode === 'youtube' ? '#2563EB' : 'inherit' }} />
+              <span>YouTube</span>
+            </ButtonBase>
+          </Box>
+        )}
 
         {configLoading ? (
           <Skeleton variant="rounded" height={120} sx={{ borderRadius: 2 }} />
@@ -542,8 +619,9 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
               <Box
                 {...getVideoRootProps()}
                 sx={{
-                  p: 4,
-                  borderRadius: 2.5,
+                  p: 3,
+                  minHeight: { xs: 200, md: 240 },
+                  borderRadius: '16px',
                   border: '2px dashed',
                   borderColor: isVideoDrag ? '#2563EB' : 'divider',
                   bgcolor: isVideoDrag
@@ -566,37 +644,56 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                 <input {...getVideoInputProps()} />
                 <Box
                   sx={{
-                    width: 48,
-                    height: 48,
+                    width: 56,
+                    height: 56,
                     borderRadius: '50%',
-                    bgcolor: 'rgba(37, 99, 235, 0.1)',
+                    background: (th) => th.palette.mode === 'dark'
+                      ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(124, 58, 237, 0.25))'
+                      : 'linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.12))',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     color: '#2563EB',
                   }}
                 >
-                  <CloudUploadIcon sx={{ fontSize: 26 }} />
+                  <CloudUploadIcon sx={{ fontSize: 28 }} />
                 </Box>
                 <Box>
-                  <Typography variant="body2" fontWeight={600} sx={{ mb: 0.5 }}>
-                    {t('shorts_uploadDragText') || 'Drag & drop a video file here, or browse'}
+                  <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.25, fontSize: '0.95rem' }}>
+                    Drop your video here
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                    {t('shorts_uploadLimits') || 'MP4, MOV, or WEBM up to 500MB'}
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5, fontSize: '0.8rem' }}>
+                    or click to browse
                   </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                    <Chip
+                      label="MP4 · MOV · WEBM · Max 500 MB"
+                      size="small"
+                      variant="outlined"
+                      sx={{
+                        height: 24,
+                        fontSize: '0.72rem',
+                        fontWeight: 500,
+                        borderColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)',
+                        color: 'text.secondary',
+                        bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
+                      }}
+                    />
+                  </Box>
                 </Box>
               </Box>
             ) : (
               /* Uploaded Video Details + Preview + Controls */
               <Box>
-                {/* Small <video> preview */}
+                {/* 16:9 Video preview */}
                 {videoPreviewUrl && (
                   <Box
                     sx={{
                       position: 'relative',
                       width: '100%',
-                      borderRadius: 2,
+                      aspectRatio: '16 / 9',
+                      maxHeight: { xs: 220, md: 260 },
+                      borderRadius: '12px',
                       overflow: 'hidden',
                       bgcolor: '#000',
                       mb: 2,
@@ -613,7 +710,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                       onLoadedMetadata={handleVideoMeta}
                       sx={{
                         width: '100%',
-                        maxHeight: 220,
+                        height: '100%',
                         display: 'block',
                         objectFit: 'contain',
                       }}
@@ -621,45 +718,83 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                   </Box>
                 )}
 
-                {/* File name & size row with Change / Remove actions — two rows */}
+                {/* File row: grid '40px minmax(0, 1fr) auto' */}
                 <Box
                   sx={{
                     p: 1.5,
-                    borderRadius: 2,
+                    borderRadius: '12px',
                     border: '1px solid',
                     borderColor: 'divider',
                     bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
                     mb: 2,
                   }}
                 >
-                  {/* Row 1: icon + file name + size */}
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <VideoFileIcon sx={{ color: '#2563EB', fontSize: 26, flexShrink: 0 }} />
+                  {/* Row 1: file icon tile | name with ellipsis | size caption */}
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: '40px minmax(0, 1fr) auto',
+                      alignItems: 'center',
+                      gap: 1.25,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: '10px',
+                        bgcolor: (th) => th.palette.mode === 'dark' ? 'rgba(37,99,235,0.15)' : 'rgba(37,99,235,0.08)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#2563EB',
+                      }}
+                    >
+                      <VideoFileIcon sx={{ fontSize: 22 }} />
+                    </Box>
                     <Tooltip title={videoFile.name} placement="top">
                       <Typography
-                        variant="subtitle2"
+                        variant="body2"
                         fontWeight={600}
                         noWrap
-                        sx={{ flex: 1, minWidth: 0, fontSize: '0.84rem', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                        sx={{ fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.3 }}
                       >
                         {videoFile.name}
                       </Typography>
                     </Tooltip>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: 'text.secondary',
+                        fontWeight: 500,
+                        whiteSpace: 'nowrap',
+                        fontVariantNumeric: 'tabular-nums',
+                        fontSize: '0.75rem',
+                      }}
+                    >
                       {formatFileSize(videoFile.size)}
                     </Typography>
                   </Box>
 
-                  {/* Row 2: Change / Remove buttons */}
-                  <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+                  {/* Row 2: Change / Remove buttons in a 2-column grid, height 40, radius 12px */}
+                  <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1.5 }}>
                     <Button
                       variant="outlined"
                       size="small"
                       onClick={openVideoPicker}
                       disabled={disabled}
-                      sx={{ flex: 1, borderRadius: 1.5, textTransform: 'none', fontSize: '0.75rem', py: 0.5 }}
+                      startIcon={<CloudUploadIcon sx={{ fontSize: 16 }} />}
+                      sx={{
+                        borderRadius: '12px',
+                        textTransform: 'none',
+                        fontSize: '0.78rem',
+                        height: 40,
+                        whiteSpace: 'nowrap',
+                        fontWeight: 600,
+                        borderColor: 'divider',
+                      }}
                     >
-                      {t('shorts_changeVideo') || 'Change Video'}
+                      Change
                     </Button>
                     <Button
                       variant="outlined"
@@ -668,14 +803,21 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                       onClick={handleRemoveVideo}
                       disabled={disabled}
                       startIcon={<DeleteOutlinedIcon sx={{ fontSize: 16 }} />}
-                      sx={{ flex: 1, borderRadius: 1.5, textTransform: 'none', fontSize: '0.75rem', py: 0.5 }}
+                      sx={{
+                        borderRadius: '12px',
+                        textTransform: 'none',
+                        fontSize: '0.78rem',
+                        height: 40,
+                        whiteSpace: 'nowrap',
+                        fontWeight: 600,
+                      }}
                     >
-                      {t('shorts_removeVideo') || 'Remove'}
+                      Remove
                     </Button>
                   </Box>
                 </Box>
 
-                {/* Optional Video Title input */}
+                {/* Video Title input: full width, caption below */}
                 <TextField
                   fullWidth
                   size="small"
@@ -685,7 +827,7 @@ const SourceCard = ({ onSourceReady, disabled, resetKey }) => {
                   placeholder={videoFile.name.replace(/\.[^/.]+$/, '')}
                   helperText={t('shorts_videoTitleHelper') || 'Defaults to filename without extension'}
                   disabled={disabled}
-                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: '12px' } }}
                 />
               </Box>
             )}
